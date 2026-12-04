@@ -1,5 +1,5 @@
 import { experimental_trpcMiddleware, TRPCError } from "@trpc/server";
-import { and, eq, gt, inArray, like, lt, or } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, like, lt, or } from "drizzle-orm";
 import { z } from "zod";
 
 import {
@@ -1074,11 +1074,13 @@ export const bookmarksAppRouter = router({
       }
 
       let filter: FilterQuery[];
+      let matchedBookmarkIds: string[] | undefined;
       if (parsedQuery.matcher) {
         const bookmarkIds = await getBookmarkIdsFromMatcher(
           ctx,
           parsedQuery.matcher,
         );
+        matchedBookmarkIds = bookmarkIds;
         filter = [
           { type: "in", field: "id", values: bookmarkIds },
           { type: "eq", field: "userId", value: ctx.user.id },
@@ -1136,7 +1138,33 @@ export const bookmarksAppRouter = router({
         return fullTextPage(await fullTextSearch(limit, offset));
       };
 
-      if (input.searchMode === "fts") {
+      if (
+        input.searchMode === "fts" &&
+        matchedBookmarkIds &&
+        parsedQuery.text.trim().length === 0
+      ) {
+        // A query made up only of qualifiers (e.g. `feed:"X" -source:rss`) is
+        // fully answered by the database. Serving it from there keeps it
+        // correct even when the search index hasn't caught up yet.
+        const rows =
+          matchedBookmarkIds.length === 0
+            ? []
+            : await ctx.db
+                .select({ id: bookmarks.id })
+                .from(bookmarks)
+                .where(inArray(bookmarks.id, matchedBookmarkIds))
+                .orderBy(
+                  createdAtSortOrder === "asc"
+                    ? asc(bookmarks.createdAt)
+                    : desc(bookmarks.createdAt),
+                  desc(bookmarks.id),
+                )
+                .limit(limit)
+                .offset(offset);
+        hits = rows.map((r) => ({ id: r.id, score: 0 }));
+        resultCount = matchedBookmarkIds.length;
+        hasMore = offset + hits.length < resultCount;
+      } else if (input.searchMode === "fts") {
         ({ hits, hasMore, resultCount } = fullTextPage(
           await fullTextSearch(limit, offset),
         ));

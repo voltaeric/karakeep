@@ -236,8 +236,8 @@ export default function HomeFilters({ children }: { children: ReactNode }) {
   const { data: feeds } = useQuery(api.feeds.list.queryOptions());
   const feedOptions = useMemo<Option[]>(
     () =>
-      (feeds?.feeds ?? [])
-        .map((f) => f.name)
+      // `feed:` matches by name, so feeds sharing a name are one choice.
+      [...new Set((feeds?.feeds ?? []).map((f) => f.name))]
         .sort((a, b) => a.localeCompare(b))
         .map((name) => ({ value: name, label: name })),
     [feeds],
