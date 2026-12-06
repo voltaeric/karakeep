@@ -646,6 +646,15 @@ export async function runTagging(
     );
   }
 
+  // Local change: RSS feed items are only tagged once they are favourited.
+  // Favouriting an RSS item enqueues a tagging job (see updateBookmark).
+  if (bookmark.source === "rss" && !bookmark.favourited) {
+    logger.debug(
+      `[inference][${jobId}] Skipping tagging for RSS bookmark "${bookmarkId}" because it isn't favourited.`,
+    );
+    return;
+  }
+
   // Check user-level preference
   const userSettings = await db.query.users.findFirst({
     where: eq(users.id, bookmark.userId),

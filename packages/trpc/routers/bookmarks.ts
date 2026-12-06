@@ -738,6 +738,19 @@ export const bookmarksAppRouter = router({
         });
       }
 
+      // Local change: RSS items skip AI tagging/summarizing until favourited,
+      // so favouriting one runs both now.
+      if (input.favourited === true && updatedBookmark.source === "rss") {
+        await OpenAIQueue.enqueue(
+          { bookmarkId: input.bookmarkId, type: "tag" },
+          { groupId: ctx.user.id },
+        );
+        await OpenAIQueue.enqueue(
+          { bookmarkId: input.bookmarkId, type: "summarize" },
+          { groupId: ctx.user.id },
+        );
+      }
+
       if (input.favourited === true || input.archived === true) {
         await RuleEngine.triggerOnEvent(
           updatedBookmark.userId,

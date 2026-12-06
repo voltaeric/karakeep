@@ -22,7 +22,13 @@ import { getBookmarkDomain } from "../../network";
 async function fetchBookmarkDetailsForSummary(bookmarkId: string) {
   const bookmark = await db.query.bookmarks.findFirst({
     where: eq(bookmarks.id, bookmarkId),
-    columns: { id: true, userId: true, type: true },
+    columns: {
+      id: true,
+      userId: true,
+      type: true,
+      source: true,
+      favourited: true,
+    },
     with: {
       link: {
         columns: {
@@ -105,6 +111,14 @@ export async function runSummarization(
     "crawler.status_code": bookmarkData.link?.crawlStatusCode ?? undefined,
     "inference.model": serverConfig.inference.textModel,
   });
+
+  // Local change: RSS feed items are only summarized once they are favourited.
+  if (bookmarkData.source === "rss" && !bookmarkData.favourited) {
+    logger.debug(
+      `[inference][${jobId}] Skipping summarization for RSS bookmark "${bookmarkId}" because it isn't favourited.`,
+    );
+    return "skipped";
+  }
 
   if (userSettings?.autoSummarizationEnabled === false) {
     logger.debug(
