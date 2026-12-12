@@ -19,6 +19,7 @@ List them any time with `git log --oneline v0.35.0..bookmark-read-state`.
 | `91ad48f3` | filters-3 | RSS items only get AI tags / summaries once favourited (favouriting an RSS item queues them) | `apps/workers/workers/inference/{tagging,summarize}.ts`, `packages/trpc/routers/bookmarks.ts` |
 | `b78f817a` | filters-4 | Read/unread state: `read` column, `is:read` / `-is:read` search, "Mark as read/unread" in the card menu and bulk actions, read cards dimmed, opening a bookmark marks it read | see the commit; DB migration `0098_add_bookmark_read.sql` |
 | `ab26a5a0` | filters-5 | Read cards get a red outline (instead of being dimmed) in grid, masonry, list and compact views; an eye / eye-off toggle (red when read) on the card's hover toolbar next to archive | `apps/web/components/dashboard/bookmarks/BookmarkLayoutAdaptingCard.tsx` |
+| `92796a91` | filters-6 | Sort menu gains "Latest published first" / "Oldest published first" (sort orders `pubDesc` / `pubAsc`): orders by the page's published date, falling back to the saved date for pages without one (and for notes/uploads). Works in getBookmarks (lists, tags, feeds, home) and qualifier-only searches such as the home filters. No DB change. Limitation: text searches answered by Meilisearch only know the saved date, so there these two use the saved-date direction | `packages/shared/types/bookmarks.ts`, `packages/trpc/models/bookmarks.ts` (`publishedAtSql()`), `packages/trpc/routers/bookmarks.ts`, `apps/web/components/dashboard/SortOrderToggle.tsx`, test in `packages/trpc/routers/bookmarks.test.ts`, regenerated open-api spec + sdk types |
 
 ### Things to watch when upgrading
 
@@ -29,8 +30,11 @@ List them any time with `git log --oneline v0.35.0..bookmark-read-state`.
   `when` is older than the last one applied, so it won't try to add the column
   twice. If upstream adds its own read/unread feature, drop ours and move the
   data over instead (ask before doing that).
-- `packages/trpc/routers/bookmarks.ts` is touched by three commits; expect
+- `packages/trpc/routers/bookmarks.ts` is touched by four commits; expect
   conflicts there first.
+- The published-date sorts compare `bookmarkLinks.datePublished` with
+  `bookmarks.createdAt` (really the `lastSavedAt` column); both are unix
+  seconds. If upstream changes either column's unit, fix `publishedAtSql()`.
 - After a rebase, regenerate the API files: `pnpm --filter @karakeep/open-api
   generate`, then `pnpm --filter @karakeep/sdk generate`. The pre-commit hook
   fails if they are stale.
@@ -40,7 +44,7 @@ List them any time with `git log --oneline v0.35.0..bookmark-read-state`.
 ## Upgrade recipe
 
 1. `git fetch origin --tags` and create a branch from the new release tag.
-2. `git cherry-pick 6bea8480 f5031198 91ad48f3 b78f817a ab26a5a0` (or rebase the newest
+2. `git cherry-pick 6bea8480 f5031198 91ad48f3 b78f817a ab26a5a0 92796a91` (or rebase the newest
    branch onto the tag); fix conflicts; regenerate open-api/sdk.
 3. `pnpm typecheck` and `pnpm test --filter=@karakeep/shared`.
 4. Stop the whole stack (`docker compose stop` in `../selfhost`) — building
@@ -78,7 +82,7 @@ the previous image's; for a real upstream upgrade start from a stock
   `cleanup/compress-images.js` (re-encode large images to WebP).
 - Data, not code (survives upgrades): topic lists and their rules, feeds.
 - Rollback images kept locally: `karakeep-rollback:0.35.0` (stock),
-  `karakeep-custom:0.35.0-filters-3`, `-filters-4`. DB backups in `../selfhost/backups/`.
+  `karakeep-custom:0.35.0-filters-3`, `-filters-4`, `-filters-5`. DB backups in `../selfhost/backups/`.
 
 ## Image history
 
@@ -88,3 +92,4 @@ the previous image's; for a real upstream upgrade start from a stock
 | `karakeep-custom:0.35.0-filters-3` | 2026-12-06 | RSS AI only when favourited |
 | `karakeep-custom:0.35.0-filters-4` | 2026-12-12 | Read/unread state |
 | `karakeep-custom:0.35.0-filters-5` | 2026-12-12 | Red outline on read cards, eye toggle on the card hover toolbar |
+| `karakeep-custom:0.35.0-filters-6` | 2026-12-12 | Sort by latest / oldest published date |
