@@ -1,3 +1,17 @@
+## Fork features
+
+This is a personal fork of [Karakeep](https://github.com/karakeep-app/karakeep) v0.35.0 with the additions below. The upstream README follows unchanged.
+
+- **Home filter bar.** The home page has an All / RSS feeds / YouTube / My bookmarks toggle, plus dropdowns to filter by list, feed and tag.
+- **AI only for favourited RSS items.** RSS feed items get AI tags and summaries only once they are favourited; favouriting one queues them. Bookmarks you save yourself are processed as usual.
+- **Read / unread state.** An eye button on each card's hover toolbar marks it read or unread, and read cards get a red outline in grid, masonry, list and compact views. "Mark as read/unread" is also in the card menu and the bulk-action bar, `is:read` / `-is:read` work in search, and opening a bookmark marks it read.
+- **Sort by published date.** The sort menu adds "Latest published first" and "Oldest published first", which use the page's published date and fall back to the saved date when there is none. Latest published is the default, and the last sort you pick is remembered per browser. Text searches answered by the search index still order by saved date.
+- **YouTube filter.** The YouTube choice in the filter bar shows every bookmark whose URL is on youtube.com or youtu.be, whichever feed added it or whether you saved it yourself.
+
+The commits, files touched, upgrade steps, image builds and rollback images are listed in [CUSTOM_CHANGES.md](./CUSTOM_CHANGES.md).
+
+---
+
 <div align="center">
     <a href="https://github.com/karakeep-app/karakeep/actions/workflows/ci.yml">
         <img alt="GitHub Actions Workflow Status" src="https://img.shields.io/github/actions/workflow/status/karakeep-app/karakeep/ci.yml" />
