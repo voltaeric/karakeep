@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -17,7 +17,10 @@ import {
 import { useBookmarkSearchState } from "@/lib/hooks/bookmark-search";
 import { useTranslation } from "@/lib/i18n/client";
 import { useInSearchPageStore } from "@/lib/store/useInSearchPageStore";
-import { useSortOrderStore } from "@/lib/store/useSortOrderStore";
+import {
+  getStoredSortOrder,
+  useSortOrderStore,
+} from "@/lib/store/useSortOrderStore";
 import {
   CalendarArrowDown,
   CalendarArrowUp,
@@ -36,12 +39,21 @@ export default function SortOrderToggle() {
 
   // also see related on page enter sortOrder.relevance init
   // in apps/web/app/dashboard/search/page.tsx
+  // Local change: on load, and when leaving search, go back to the remembered
+  // order (the published-date default if none).
+  const restored = useRef(false);
   useEffect(() => {
-    if (!isInSearchPage && currentSort === "relevance") {
-      // reset to default sort order
-      setSortOrder("desc");
+    if (isInSearchPage) {
+      return;
     }
-  }, [isInSearchPage, currentSort, setSortOrder]);
+    if (!restored.current || currentSort === "relevance") {
+      restored.current = true;
+      const stored = getStoredSortOrder();
+      if (stored !== currentSort) {
+        useSortOrderStore.setState({ sortOrder: stored });
+      }
+    }
+  }, [isInSearchPage, currentSort]);
 
   if (isInSearchPage && effectiveSearchMode !== "fts") {
     return null;

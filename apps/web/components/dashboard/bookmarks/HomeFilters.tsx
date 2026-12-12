@@ -168,7 +168,7 @@ function FilteredGrid({ query }: { query: string }) {
   const api = useTRPC();
   let sortOrder = useSortOrderStore((state) => state.sortOrder);
   if (sortOrder === "relevance") {
-    sortOrder = "desc";
+    sortOrder = "pubDesc";
   }
   const { data, error, hasNextPage, fetchNextPage, isFetchingNextPage } =
     useInfiniteQuery(
