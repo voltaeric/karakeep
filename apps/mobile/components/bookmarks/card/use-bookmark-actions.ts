@@ -32,7 +32,7 @@ export interface BookmarkActionController {
   contextMenuActions: MenuAction[];
   handleAction: (actionId: string) => void;
   share: () => void;
-  toggleFavourite: () => void;
+  toggleFavourite: (options?: { withUndo?: boolean }) => void;
   isArchived: boolean;
   isAvailableOffline: boolean;
   toggleArchived: () => void;
@@ -114,11 +114,18 @@ export function useBookmarkActions(
     variables ? variables.favourited : bookmark.favourited,
   );
 
-  const toggleFavourite = () => {
+  // Local change: a swipe can star by accident, so the swipe path offers undo.
+  const toggleFavourite = (options?: { withUndo?: boolean }) => {
+    const was = bookmark.favourited;
     favouriteBookmark({
       bookmarkId: bookmark.id,
-      favourited: !bookmark.favourited,
+      favourited: !was,
     });
+    if (options?.withUndo) {
+      showUndoToast(was ? "Unstarred" : "Starred", () =>
+        favouriteBookmark({ bookmarkId: bookmark.id, favourited: was }),
+      );
+    }
   };
 
   const share = () => shareBookmark(bookmark, settings, toast);

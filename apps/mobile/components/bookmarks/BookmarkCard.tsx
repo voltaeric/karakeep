@@ -71,7 +71,7 @@ function BookmarkFooterMetadata({ ctx }: { ctx: BookmarkCardContext }) {
       <Text
         variant="footnote"
         color="tertiary"
-        className="shrink-0"
+        className="shrink"
         numberOfLines={1}
       >
         {dateLabel}
@@ -226,11 +226,13 @@ function useAssetCardContext({
 }
 
 // Keeps the last lines of a card clear of the actions pinned to its corner.
-// Compact bar: two 18px icons + a 16px gap. Expanded: three 20px icons + two
-// 20px gaps. iOS drops the menu icon, since pressing and holding the card opens
-// the menu. Each leaves an extra 8px of breathing room.
-const ACTIONS_CLEARANCE = Platform.OS === "ios" ? 26 : 60;
-const EXPANDED_ACTIONS_CLEARANCE = Platform.OS === "ios" ? 68 : 108;
+// Local change: the bar now also has the read (eye) toggle, with wider gaps.
+// Compact bar: eye + star (+ menu on Android), 18px icons, 20px gaps.
+// Expanded: eye + star + share (+ menu on Android), 20px icons, 24px gaps.
+// iOS drops the menu icon, since pressing and holding the card opens the menu.
+// Each leaves an extra 8px of breathing room.
+const ACTIONS_CLEARANCE = Platform.OS === "ios" ? 64 : 102;
+const EXPANDED_ACTIONS_CLEARANCE = Platform.OS === "ios" ? 116 : 160;
 
 function CardActions({
   actions,
@@ -322,6 +324,11 @@ const SWIPE_TAP_GUARD_MS = 700;
 // Cards sit 16pt from the screen edge; ignoring their first 24pt leaves the
 // iOS edge-swipe-back zone to the navigator.
 const SWIPE_LEFT_EDGE_INSET = 24;
+// Local change: swipes fired too easily while scrolling. A swipe now has to
+// move 40pt sideways before it takes over from the list, and the card has to
+// travel the whole action width (with more friction) before it acts.
+const SWIPE_ACTIVATION_OFFSET = 40;
+const SWIPE_FRICTION = 2;
 
 function SwipeAction({
   icon: Icon,
@@ -473,12 +480,14 @@ function CardGestures({
   return (
     <ReanimatedSwipeable
       ref={swipeableRef}
-      friction={1.6}
+      friction={SWIPE_FRICTION}
+      dragOffsetFromLeft={SWIPE_ACTIVATION_OFFSET}
+      dragOffsetFromRight={-SWIPE_ACTIVATION_OFFSET}
       hitSlop={{ left: -SWIPE_LEFT_EDGE_INSET }}
       overshootLeft={false}
       overshootRight={false}
-      leftThreshold={SWIPE_ACTION_WIDTH / 2}
-      rightThreshold={SWIPE_ACTION_WIDTH / 2}
+      leftThreshold={SWIPE_ACTION_WIDTH}
+      rightThreshold={SWIPE_ACTION_WIDTH}
       renderLeftActions={() => (
         <SwipeAction
           icon={Star}
@@ -512,7 +521,7 @@ function CardGestures({
         if (direction === "left") {
           actions.toggleArchived();
         } else {
-          actions.toggleFavourite();
+          actions.toggleFavourite({ withUndo: true });
         }
         swipeableRef.current?.close();
       }}

@@ -9,7 +9,9 @@ import { ActivityIndicator, Platform, Pressable, View } from "react-native";
 
 const FAVOURITE_COLOR = "#ebb434";
 const READ_COLOR = "#ef4444";
-const HIT_SLOP = 10;
+// Local change: tall but narrow hit areas, so neighbouring icons (eye, star,
+// share, menu) never overlap and a tap can't land on the wrong one.
+const HIT_SLOP = { top: 12, bottom: 12, left: 8, right: 8 };
 
 export default function ActionBar({
   actions,
@@ -30,7 +32,7 @@ export default function ActionBar({
   const size = compact ? 18 : 20;
 
   return (
-    <View className={compact ? "flex-row gap-4" : "flex-row gap-5"}>
+    <View className={compact ? "flex-row gap-5" : "flex-row gap-6"}>
       {actions.isBusy && <ActivityIndicator size="small" />}
       {actions.isOwner && (
         <Pressable
