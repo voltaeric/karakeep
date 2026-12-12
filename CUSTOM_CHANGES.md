@@ -18,6 +18,7 @@ List them any time with `git log --oneline v0.35.0..bookmark-read-state`.
 | `f5031198` | filters-2 | Qualifier-only searches (e.g. `is:fav`) are answered from the database instead of Meilisearch; each feed name listed once | `HomeFilters.tsx`, `packages/trpc/routers/bookmarks.ts` |
 | `91ad48f3` | filters-3 | RSS items only get AI tags / summaries once favourited (favouriting an RSS item queues them) | `apps/workers/workers/inference/{tagging,summarize}.ts`, `packages/trpc/routers/bookmarks.ts` |
 | `b78f817a` | filters-4 | Read/unread state: `read` column, `is:read` / `-is:read` search, "Mark as read/unread" in the card menu and bulk actions, read cards dimmed, opening a bookmark marks it read | see the commit; DB migration `0098_add_bookmark_read.sql` |
+| `ab26a5a0` | filters-5 | Read cards get a red outline (instead of being dimmed) in grid, masonry, list and compact views; an eye / eye-off toggle (red when read) on the card's hover toolbar next to archive | `apps/web/components/dashboard/bookmarks/BookmarkLayoutAdaptingCard.tsx` |
 
 ### Things to watch when upgrading
 
@@ -39,7 +40,7 @@ List them any time with `git log --oneline v0.35.0..bookmark-read-state`.
 ## Upgrade recipe
 
 1. `git fetch origin --tags` and create a branch from the new release tag.
-2. `git cherry-pick 6bea8480 f5031198 91ad48f3 b78f817a` (or rebase the newest
+2. `git cherry-pick 6bea8480 f5031198 91ad48f3 b78f817a ab26a5a0` (or rebase the newest
    branch onto the tag); fix conflicts; regenerate open-api/sdk.
 3. `pnpm typecheck` and `pnpm test --filter=@karakeep/shared`.
 4. Stop the whole stack (`docker compose stop` in `../selfhost`) — building
@@ -77,7 +78,7 @@ the previous image's; for a real upstream upgrade start from a stock
   `cleanup/compress-images.js` (re-encode large images to WebP).
 - Data, not code (survives upgrades): topic lists and their rules, feeds.
 - Rollback images kept locally: `karakeep-rollback:0.35.0` (stock),
-  `karakeep-custom:0.35.0-filters-3`. DB backups in `../selfhost/backups/`.
+  `karakeep-custom:0.35.0-filters-3`, `-filters-4`. DB backups in `../selfhost/backups/`.
 
 ## Image history
 
@@ -86,3 +87,4 @@ the previous image's; for a real upstream upgrade start from a stock
 | `karakeep-custom:0.35.0-filters` / `-filters-2` | 2026-12-04 | Home filters, DB-backed qualifier search |
 | `karakeep-custom:0.35.0-filters-3` | 2026-12-06 | RSS AI only when favourited |
 | `karakeep-custom:0.35.0-filters-4` | 2026-12-12 | Read/unread state |
+| `karakeep-custom:0.35.0-filters-5` | 2026-12-12 | Red outline on read cards, eye toggle on the card hover toolbar |
