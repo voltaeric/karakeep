@@ -37,7 +37,7 @@ import { useTRPC } from "@karakeep/shared-react/trpc";
 import BookmarksGrid from "./BookmarksGrid";
 import BookmarksGridSkeleton from "./BookmarksGridSkeleton";
 
-type Source = "all" | "rss" | "mine";
+type Source = "all" | "rss" | "youtube" | "mine";
 
 interface Option {
   value: string;
@@ -61,6 +61,8 @@ function buildQuery(f: {
   if (f.tag) parts.push(`tag:${quote(f.tag)}`);
   if (f.source === "rss") parts.push("source:rss");
   if (f.source === "mine") parts.push("-source:rss");
+  // Local change: every YouTube video, whichever feed (or you) added it.
+  if (f.source === "youtube") parts.push("(url:youtube.com or url:youtu.be)");
   return parts.join(" ");
 }
 
@@ -209,7 +211,9 @@ export default function HomeFilters({ children }: { children: ReactNode }) {
   const tag = searchParams.get("tag") ?? "";
   const rawSource = searchParams.get("source");
   const source: Source =
-    rawSource === "rss" || rawSource === "mine" ? rawSource : "all";
+    rawSource === "rss" || rawSource === "youtube" || rawSource === "mine"
+      ? rawSource
+      : "all";
   const isFiltered = !!(list || feed || tag || source !== "all");
 
   const setParam = (key: string, value: string) => {
@@ -261,6 +265,7 @@ export default function HomeFilters({ children }: { children: ReactNode }) {
   const sources: { value: Source; label: string }[] = [
     { value: "all", label: "All" },
     { value: "rss", label: "RSS feeds" },
+    { value: "youtube", label: "YouTube" },
     { value: "mine", label: "My bookmarks" },
   ];
 
