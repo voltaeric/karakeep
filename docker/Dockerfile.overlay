@@ -1,0 +1,17 @@
+# Local overlay build: lays freshly built web, workers and DB migrations over
+# an existing Karakeep image, because a full build runs out of memory in
+# Docker's VM. See CUSTOM_CHANGES.md.
+ARG BASE=ghcr.io/karakeep-app/karakeep:release
+ARG TAG=read
+FROM karakeep-web-builder:${TAG} AS web_builder
+FROM karakeep-workers-builder:${TAG} AS workers_builder
+FROM karakeep-db-migrations-builder:${TAG} AS db_migrations_builder
+
+FROM ${BASE}
+WORKDIR /app
+RUN rm -rf /app/apps/web/.next /app/apps/workers /db_migrations
+COPY --from=web_builder --chown=node:node /app/apps/web/.next/standalone ./
+COPY --from=web_builder /app/apps/web/public ./apps/web/public
+COPY --from=db_migrations_builder /db_migrations /db_migrations
+COPY --from=web_builder --chown=node:node /app/apps/web/.next/static ./apps/web/.next/static
+COPY --from=workers_builder /prod/workers /app/apps/workers

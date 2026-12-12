@@ -1,0 +1,88 @@
+# Local changes to Karakeep (Volta's self-hosted build)
+
+This fork is Karakeep **v0.35.0** plus the commits below. Keep this file up to
+date whenever a change is added, so an upstream upgrade can carry them over.
+
+Live install: `../selfhost/` (compose, `.env`, `data/`), web on port 28300.
+Fork on GitHub: https://github.com/voltaeric/karakeep (remote `fork`).
+
+## Code changes (git commits on top of `v0.35.0`)
+
+Branches stack on each other: `home-filters` → `rss-ai-starred-only` →
+`bookmark-read-state` (the newest branch contains everything).
+List them any time with `git log --oneline v0.35.0..bookmark-read-state`.
+
+| Commit | Image | What it does | Files |
+|---|---|---|---|
+| `6bea8480` | filters, filters-2 | Home page filters: list / feed / tag, and an RSS vs. own-bookmarks toggle | `apps/web/components/dashboard/bookmarks/HomeFilters.tsx` (new), `apps/web/app/dashboard/bookmarks/page.tsx` |
+| `f5031198` | filters-2 | Qualifier-only searches (e.g. `is:fav`) are answered from the database instead of Meilisearch; each feed name listed once | `HomeFilters.tsx`, `packages/trpc/routers/bookmarks.ts` |
+| `91ad48f3` | filters-3 | RSS items only get AI tags / summaries once favourited (favouriting an RSS item queues them) | `apps/workers/workers/inference/{tagging,summarize}.ts`, `packages/trpc/routers/bookmarks.ts` |
+| `b78f817a` | filters-4 | Read/unread state: `read` column, `is:read` / `-is:read` search, "Mark as read/unread" in the card menu and bulk actions, read cards dimmed, opening a bookmark marks it read | see the commit; DB migration `0098_add_bookmark_read.sql` |
+
+### Things to watch when upgrading
+
+- **DB migration 0098 (`read` column).** The live database already has it.
+  If upstream ships its own migration numbered 0098 (or later), renumber ours
+  to come after theirs in `packages/db/drizzle/` and `meta/_journal.json`, but
+  **keep its `"when"` value (1794227685242)**. Drizzle skips a migration whose
+  `when` is older than the last one applied, so it won't try to add the column
+  twice. If upstream adds its own read/unread feature, drop ours and move the
+  data over instead (ask before doing that).
+- `packages/trpc/routers/bookmarks.ts` is touched by three commits; expect
+  conflicts there first.
+- After a rebase, regenerate the API files: `pnpm --filter @karakeep/open-api
+  generate`, then `pnpm --filter @karakeep/sdk generate`. The pre-commit hook
+  fails if they are stale.
+- `../selfhost/cleanup/compress-images.js` relies on Karakeep's internal asset
+  layout and sharp path; recheck it after any upgrade.
+
+## Upgrade recipe
+
+1. `git fetch origin --tags` and create a branch from the new release tag.
+2. `git cherry-pick 6bea8480 f5031198 91ad48f3 b78f817a` (or rebase the newest
+   branch onto the tag); fix conflicts; regenerate open-api/sdk.
+3. `pnpm typecheck` and `pnpm test --filter=@karakeep/shared`.
+4. Stop the whole stack (`docker compose stop` in `../selfhost`) — building
+   while it runs freezes Docker's 5 GB VM — and back up `data/db.db`.
+5. Build (below), point `image:` in `../selfhost/docker-compose.yml` at the new
+   tag, `docker compose up -d` (restart web AND chrome together), and check
+   `docker compose logs web` for the migration and for
+   `[import] Starting import polling worker`.
+
+## How the image is built
+
+A full `docker build` of `docker/Dockerfile` runs out of memory, so the
+builder stages are built one at a time and laid over the previous image:
+
+```bash
+docker build -f docker/Dockerfile --target db_migrations_builder -t karakeep-db-migrations-builder:TAG .
+docker build -f docker/Dockerfile --target web_builder -t karakeep-web-builder:TAG .
+docker build -f docker/Dockerfile --target workers_builder -t karakeep-workers-builder:TAG .
+```
+
+Overlay Dockerfile (`docker/Dockerfile.overlay`), built with
+`--build-arg BASE=<previous image> --build-arg TAG=<builder tag>`. It only works
+while the new version's runtime base (node, s6, Debian packages) is the same as
+the previous image's; for a real upstream upgrade start from a stock
+`ghcr.io/karakeep-app/karakeep:<version>` image as BASE.
+
+## Changes outside the code (in `../selfhost/`)
+
+- `.env`: port 28300 / `NEXTAUTH_URL`, crawler tuning (`CRAWLER_NUM_WORKERS`,
+  timeouts), local AI via Ollama (`OLLAMA_BASE_URL`, `INFERENCE_*`,
+  `INFERENCE_ENABLE_AUTO_SUMMARIZATION=true`).
+- Ollama model `karakeep-tagger`, built from `karakeep-tagger.Modelfile`.
+- Daily 04:30 LaunchAgent `local.karakeep.feed-cleanup` running
+  `cleanup/archive-old-feeds.sh` (archive RSS items older than 7 days) and
+  `cleanup/compress-images.js` (re-encode large images to WebP).
+- Data, not code (survives upgrades): topic lists and their rules, feeds.
+- Rollback images kept locally: `karakeep-rollback:0.35.0` (stock),
+  `karakeep-custom:0.35.0-filters-3`. DB backups in `../selfhost/backups/`.
+
+## Image history
+
+| Image tag | Date | Adds |
+|---|---|---|
+| `karakeep-custom:0.35.0-filters` / `-filters-2` | 2026-12-04 | Home filters, DB-backed qualifier search |
+| `karakeep-custom:0.35.0-filters-3` | 2026-12-06 | RSS AI only when favourited |
+| `karakeep-custom:0.35.0-filters-4` | 2026-12-12 | Read/unread state |
