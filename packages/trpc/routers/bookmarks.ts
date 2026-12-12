@@ -80,7 +80,7 @@ import { RuleEngine } from "../lib/ruleEngine";
 import { getBookmarkIdsFromMatcher } from "../lib/search";
 import { reciprocalRankFusion } from "../lib/searchRanking";
 import { Asset } from "../models/assets";
-import { BareBookmark, Bookmark } from "../models/bookmarks";
+import { BareBookmark, Bookmark, publishedAtSql } from "../models/bookmarks";
 import { WebhooksService } from "../models/webhooks.service";
 
 const bookmarksProcedure = createScopedAuthedProcedure("bookmarks");
@@ -1109,7 +1109,15 @@ export const bookmarksAppRouter = router({
       /**
        * preserve legacy behaviour
        */
-      const createdAtSortOrder = sortOrder === "relevance" ? "desc" : sortOrder;
+      const publishedSort = sortOrder === "pubDesc" || sortOrder === "pubAsc";
+      // Text searches are ranked by the search index, which only knows the
+      // saved date, so there the published sorts use that date's direction.
+      const createdAtSortOrder =
+        sortOrder === "relevance" || sortOrder === "pubDesc"
+          ? "desc"
+          : sortOrder === "pubAsc"
+            ? "asc"
+            : sortOrder;
 
       const offset = input.cursor?.offset ?? 0;
       let hits: { id: string; score: number }[];
@@ -1171,9 +1179,13 @@ export const bookmarksAppRouter = router({
                 .from(bookmarks)
                 .where(inArray(bookmarks.id, matchedBookmarkIds))
                 .orderBy(
-                  createdAtSortOrder === "asc"
-                    ? asc(bookmarks.createdAt)
-                    : desc(bookmarks.createdAt),
+                  publishedSort
+                    ? createdAtSortOrder === "asc"
+                      ? asc(publishedAtSql())
+                      : desc(publishedAtSql())
+                    : createdAtSortOrder === "asc"
+                      ? asc(bookmarks.createdAt)
+                      : desc(bookmarks.createdAt),
                   desc(bookmarks.id),
                 )
                 .limit(limit)
@@ -1313,6 +1325,14 @@ export const bookmarksAppRouter = router({
         case sortOrder === "asc":
           results.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
           break;
+        case sortOrder === "pubDesc" || sortOrder === "pubAsc": {
+          // Same order the database path used above (published date, then id).
+          const idToPos = new Map(hits.map((h, i) => [h.id, i]));
+          results.sort(
+            (a, b) => (idToPos.get(a.id) ?? 0) - (idToPos.get(b.id) ?? 0),
+          );
+          break;
+        }
       }
 
       return {

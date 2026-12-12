@@ -1122,7 +1122,7 @@ export interface operations {
         /** @description Filter by favourited status. */
         favourited?: boolean;
         /** @description Sort order by creation date. Defaults to 'desc'. */
-        sortOrder?: "asc" | "desc";
+        sortOrder?: "asc" | "desc" | "pubDesc" | "pubAsc";
         /** @description Maximum number of items to return per page. */
         limit?: number;
         /** @description Cursor from a previous response to fetch the next page. */
@@ -1260,7 +1260,7 @@ export interface operations {
         /** @description Search strategy. 'fts' uses full-text search, 'semantic' uses bookmark embeddings, and 'hybrid' fuses a fixed candidate window from both. Hybrid falls back to full-text search when the query contains no free-text terms or when embedding infrastructure is unavailable. Semantic hits below a minimum similarity are dropped, so semantic search may return fewer results than requested. */
         searchMode?: "fts" | "semantic" | "hybrid";
         /** @description Sort order for results. Defaults to 'relevance'. Use 'asc' or 'desc' for date-based sorting. */
-        sortOrder?: "asc" | "desc" | "relevance";
+        sortOrder?: "asc" | "desc" | "relevance" | "pubDesc" | "pubAsc";
         /** @description Maximum number of items to return per page. */
         limit?: number;
         /** @description Cursor from a previous response to fetch the next page. */
@@ -2247,7 +2247,7 @@ export interface operations {
     parameters: {
       query?: {
         /** @description Sort order by creation date. Defaults to 'desc'. */
-        sortOrder?: "asc" | "desc";
+        sortOrder?: "asc" | "desc" | "pubDesc" | "pubAsc";
         /** @description Maximum number of items to return per page. */
         limit?: number;
         /** @description Cursor from a previous response to fetch the next page. */
@@ -2597,7 +2597,7 @@ export interface operations {
     parameters: {
       query?: {
         /** @description Sort order by creation date. Defaults to 'desc'. */
-        sortOrder?: "asc" | "desc";
+        sortOrder?: "asc" | "desc" | "pubDesc" | "pubAsc";
         /** @description Maximum number of items to return per page. */
         limit?: number;
         /** @description Cursor from a previous response to fetch the next page. */

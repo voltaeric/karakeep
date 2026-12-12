@@ -2071,4 +2071,90 @@ describe("Bookmark Routes", () => {
       expect(result.bookmarkId).toBeNull();
     });
   });
+
+  describe("published-date sort orders (local change)", () => {
+    test<CustomTestContext>("pubDesc / pubAsc order by published date and page cleanly", async ({
+      apiCallers,
+      db,
+    }) => {
+      const api = apiCallers[0].bookmarks;
+      // [saved at, published at (null = none)]
+      const specs: [string, string | null][] = [
+        ["2025-06-01T00:00:00Z", "2020-03-01T00:00:00Z"],
+        ["2025-06-02T00:00:00Z", "2020-01-01T00:00:00Z"],
+        ["2022-01-01T00:00:00Z", null], // falls back to the saved date
+        ["2025-06-03T00:00:00Z", "2024-01-01T00:00:00Z"],
+        ["2025-06-04T00:00:00Z", "2020-03-01T00:00:00Z"], // ties with the first
+        ["2025-06-05T00:00:00Z", "2023-05-05T12:34:56Z"],
+      ];
+      const created: { id: string; key: number }[] = [];
+      for (const [i, [savedAt, publishedAt]] of specs.entries()) {
+        const b = await api.createBookmark({
+          url: `https://example.com/pub-${i}`,
+          type: BookmarkTypes.LINK,
+        });
+        await db
+          .update(bookmarks)
+          .set({ createdAt: new Date(savedAt) })
+          .where(eq(bookmarks.id, b.id));
+        await db
+          .update(bookmarkLinks)
+          .set({ datePublished: publishedAt ? new Date(publishedAt) : null })
+          .where(eq(bookmarkLinks.id, b.id));
+        created.push({
+          id: b.id,
+          key: new Date(publishedAt ?? savedAt).getTime(),
+        });
+      }
+      // A note has no published date either; it sorts by its saved date.
+      const note = await api.createBookmark({
+        type: BookmarkTypes.TEXT,
+        text: "a note",
+      });
+      await db
+        .update(bookmarks)
+        .set({ createdAt: new Date("2021-06-01T00:00:00Z") })
+        .where(eq(bookmarks.id, note.id));
+      created.push({
+        id: note.id,
+        key: new Date("2021-06-01T00:00:00Z").getTime(),
+      });
+
+      const expectedDesc = [...created]
+        .sort((a, b) => b.key - a.key || b.id.localeCompare(a.id))
+        .map((b) => b.id);
+      const expectedAsc = [...created]
+        .sort((a, b) => a.key - b.key || b.id.localeCompare(a.id))
+        .map((b) => b.id);
+
+      const all = await api.getBookmarks({ sortOrder: "pubDesc" });
+      expect(all.bookmarks.map((b) => b.id)).toEqual(expectedDesc);
+      const allAsc = await api.getBookmarks({ sortOrder: "pubAsc" });
+      expect(allAsc.bookmarks.map((b) => b.id)).toEqual(expectedAsc);
+
+      for (const [sortOrder, expected] of [
+        ["pubDesc", expectedDesc],
+        ["pubAsc", expectedAsc],
+      ] as const) {
+        for (const limit of [1, 2, 3]) {
+          const seen: string[] = [];
+          let cursor: Awaited<
+            ReturnType<typeof api.getBookmarks>
+          >["nextCursor"] = null;
+          let pages = 0;
+          do {
+            const page = await api.getBookmarks({ sortOrder, limit, cursor });
+            seen.push(...page.bookmarks.map((b) => b.id));
+            cursor = page.nextCursor;
+            pages++;
+          } while (cursor && pages < 20);
+          expect(seen, `${sortOrder} limit ${limit}`).toEqual(expected);
+        }
+      }
+
+      // The saved-date orders are unchanged.
+      const savedDesc = await api.getBookmarks({ sortOrder: "desc" });
+      expect(savedDesc.bookmarks[0].id).toEqual(created[5].id);
+    });
+  });
 });

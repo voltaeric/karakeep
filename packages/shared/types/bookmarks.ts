@@ -92,7 +92,15 @@ export const zPreferredLinkPreviewSchema = z.enum([
 ]);
 export type ZPreferredLinkPreview = z.infer<typeof zPreferredLinkPreviewSchema>;
 
-export const zSortOrder = z.enum(["asc", "desc", "relevance"]);
+// pubDesc / pubAsc (local change) sort by the page's published date, falling
+// back to the date the bookmark was saved when the page has none.
+export const zSortOrder = z.enum([
+  "asc",
+  "desc",
+  "relevance",
+  "pubDesc",
+  "pubAsc",
+]);
 export type ZSortOrder = z.infer<typeof zSortOrder>;
 
 export const zAssetTypesSchema = z.enum([

@@ -13,6 +13,7 @@ import {
   lte,
   ne,
   or,
+  sql,
   SQL,
 } from "drizzle-orm";
 import invariant from "tiny-invariant";
@@ -155,6 +156,22 @@ export class BareBookmark {
       });
     }
   }
+}
+
+/**
+ * Local change: the date a bookmark's page was published, or the date it was
+ * saved when the page has none (uncrawled links, notes, uploads). Both columns
+ * hold unix seconds (bookmarks.createdAt is the lastSavedAt column).
+ */
+export function publishedAtSql(): SQL<number> {
+  return sql<number>`coalesce((select ${bookmarkLinks.datePublished} from ${bookmarkLinks} where ${bookmarkLinks.id} = ${bookmarks.id}), ${bookmarks.createdAt})`;
+}
+
+function publishedAtOf(b: ZBookmark): Date {
+  return (
+    (b.content.type === BookmarkTypes.LINK ? b.content.datePublished : null) ??
+    b.createdAt
+  );
 }
 
 export class Bookmark extends BareBookmark {
@@ -471,29 +488,37 @@ export class Bookmark extends BareBookmark {
       }
     }
 
-    // Build cursor condition for pagination
+    const byPublished =
+      input.sortOrder === "pubDesc" || input.sortOrder === "pubAsc";
+    const ascending = input.sortOrder === "asc" || input.sortOrder === "pubAsc";
+
+    // Build cursor condition for pagination. For the published sorts the
+    // cursor's createdAt holds the published date (or the saved date when the
+    // page has none), the same value the ORDER BY uses.
     const buildCursorCondition = (
       createdAtCol: typeof bookmarks.createdAt,
       idCol: typeof bookmarks.id,
     ): SQL | undefined => {
       if (!input.cursor) return undefined;
 
-      if (input.sortOrder === "asc") {
-        return or(
-          gt(createdAtCol, input.cursor.createdAt),
-          and(
-            eq(createdAtCol, input.cursor.createdAt),
-            lte(idCol, input.cursor.id),
-          ),
-        );
+      const cursor = input.cursor;
+      const tieBreak = (keyEq: SQL) => and(keyEq, lte(idCol, cursor.id));
+      if (byPublished) {
+        const key = publishedAtSql();
+        const value = Math.floor(cursor.createdAt.getTime() / 1000);
+        return ascending
+          ? or(gt(key, value), tieBreak(eq(key, value)))
+          : or(lt(key, value), tieBreak(eq(key, value)));
       }
-      return or(
-        lt(createdAtCol, input.cursor.createdAt),
-        and(
-          eq(createdAtCol, input.cursor.createdAt),
-          lte(idCol, input.cursor.id),
-        ),
-      );
+      return ascending
+        ? or(
+            gt(createdAtCol, cursor.createdAt),
+            tieBreak(eq(createdAtCol, cursor.createdAt)),
+          )
+        : or(
+            lt(createdAtCol, cursor.createdAt),
+            tieBreak(eq(createdAtCol, cursor.createdAt)),
+          );
     };
 
     // Filters on the caller's own archived/favourited state. Collaborative
@@ -538,9 +563,13 @@ export class Bookmark extends BareBookmark {
     // Build ORDER BY clause
     const buildOrderBy = () =>
       [
-        input.sortOrder === "asc"
-          ? asc(bookmarks.createdAt)
-          : desc(bookmarks.createdAt),
+        byPublished
+          ? ascending
+            ? asc(publishedAtSql())
+            : desc(publishedAtSql())
+          : ascending
+            ? asc(bookmarks.createdAt)
+            : desc(bookmarks.createdAt),
         desc(bookmarks.id),
       ] as const;
 
@@ -807,14 +836,13 @@ export class Bookmark extends BareBookmark {
       );
     }
 
+    const sortKey = (b: ZBookmark) =>
+      byPublished ? publishedAtOf(b).getTime() : b.createdAt.getTime();
     bookmarksArr.sort((a, b) => {
-      if (a.createdAt != b.createdAt) {
-        return input.sortOrder === "asc"
-          ? a.createdAt.getTime() - b.createdAt.getTime()
-          : b.createdAt.getTime() - a.createdAt.getTime();
-      } else {
-        return b.id.localeCompare(a.id);
-      }
+      const diff = ascending
+        ? sortKey(a) - sortKey(b)
+        : sortKey(b) - sortKey(a);
+      return diff !== 0 ? diff : b.id.localeCompare(a.id);
     });
 
     bookmarksArr.forEach((b) => {
@@ -828,7 +856,7 @@ export class Bookmark extends BareBookmark {
       const nextItem = bookmarksArr.pop()!;
       nextCursor = {
         id: nextItem.id,
-        createdAt: nextItem.createdAt,
+        createdAt: byPublished ? publishedAtOf(nextItem) : nextItem.createdAt,
       };
     }
 

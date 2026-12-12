@@ -18,7 +18,14 @@ import { useBookmarkSearchState } from "@/lib/hooks/bookmark-search";
 import { useTranslation } from "@/lib/i18n/client";
 import { useInSearchPageStore } from "@/lib/store/useInSearchPageStore";
 import { useSortOrderStore } from "@/lib/store/useSortOrderStore";
-import { Check, ListFilter, SortAsc, SortDesc } from "lucide-react";
+import {
+  CalendarArrowDown,
+  CalendarArrowUp,
+  Check,
+  ListFilter,
+  SortAsc,
+  SortDesc,
+} from "lucide-react";
 
 export default function SortOrderToggle() {
   const { t } = useTranslation();
@@ -56,6 +63,12 @@ export default function SortOrderToggle() {
               )}
               {currentSort === "desc" && (
                 <SortDesc className="size-[18px]" size={18} />
+              )}
+              {currentSort === "pubDesc" && (
+                <CalendarArrowDown className="size-[18px]" size={18} />
+              )}
+              {currentSort === "pubAsc" && (
+                <CalendarArrowUp className="size-[18px]" size={18} />
               )}
             </Button>
           </DropdownMenuTrigger>
@@ -96,6 +109,26 @@ export default function SortOrderToggle() {
             <span>{t("actions.sort.oldest_first")}</span>
           </div>
           {currentSort === "asc" && <Check className="ml-2 h-4 w-4" />}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          className="cursor-pointer justify-between"
+          onClick={() => setSortOrder("pubDesc")}
+        >
+          <div className="flex items-center">
+            <CalendarArrowDown size={16} className="mr-2" />
+            <span>Latest published first</span>
+          </div>
+          {currentSort === "pubDesc" && <Check className="ml-2 h-4 w-4" />}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          className="cursor-pointer justify-between"
+          onClick={() => setSortOrder("pubAsc")}
+        >
+          <div className="flex items-center">
+            <CalendarArrowUp size={16} className="mr-2" />
+            <span>Oldest published first</span>
+          </div>
+          {currentSort === "pubAsc" && <Check className="ml-2 h-4 w-4" />}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
