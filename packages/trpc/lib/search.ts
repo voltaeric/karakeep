@@ -206,6 +206,9 @@ export async function getBookmarksConditionFromMatcher(
     case "favourited": {
       return eq(bookmarks.favourited, matcher.favourited);
     }
+    case "read": {
+      return eq(bookmarks.read, matcher.read);
+    }
     case "hasNotes": {
       return matcher.hasNotes
         ? and(isNotNull(bookmarks.note), ne(bookmarks.note, ""))!

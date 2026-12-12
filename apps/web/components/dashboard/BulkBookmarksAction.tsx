@@ -17,6 +17,8 @@ import { useTranslation } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 import {
   CheckCheck,
+  Eye,
+  EyeOff,
   FileDown,
   Hash,
   Link,
@@ -126,8 +128,9 @@ export default function BulkBookmarksAction() {
   const updateBookmarks = async ({
     favourited,
     archived,
+    read,
   }: UpdateBookmarkProps) => {
-    await updateSelectedBookmarks({ favourited, archived });
+    await updateSelectedBookmarks({ favourited, archived, read });
     setIsBulkEditEnabled(false);
     toast({
       description: `${selectedBookmarks.length} bookmarks have been updated!`,
@@ -156,6 +159,9 @@ export default function BulkBookmarksAction() {
     setIsRemoveFromListDialogOpen(false);
   };
 
+  const alreadyRead =
+    selectedBookmarks.length > 0 &&
+    selectedBookmarks.every((item) => item.read === true);
   const alreadyFavourited =
     selectedBookmarks.length &&
     selectedBookmarks.every((item) => item.favourited === true);
@@ -210,6 +216,17 @@ export default function BulkBookmarksAction() {
         />
       ),
       action: () => updateBookmarks({ favourited: !alreadyFavourited }),
+      isPending: updateBookmarkMutator.isPending,
+      hidden: !isBulkEditEnabled,
+    },
+    {
+      name: alreadyRead ? "Mark as unread" : "Mark as read",
+      icon: alreadyRead ? (
+        <EyeOff size={18} className="size-[18px]" />
+      ) : (
+        <Eye size={18} className="size-[18px]" />
+      ),
+      action: () => updateBookmarks({ read: !alreadyRead }),
       isPending: updateBookmarkMutator.isPending,
       hidden: !isBulkEditEnabled,
     },

@@ -133,6 +133,11 @@ MATCHER.setPattern(
               text: "",
               matcher: { type: "favourited", favourited: !minus },
             };
+          case "read":
+            return {
+              text: "",
+              matcher: { type: "read", read: !minus },
+            };
           case "archived":
             return {
               text: "",

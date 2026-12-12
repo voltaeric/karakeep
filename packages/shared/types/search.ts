@@ -42,6 +42,11 @@ const zFavouritedMatcher = z.object({
   favourited: z.boolean(),
 });
 
+const zReadMatcher = z.object({
+  type: z.literal("read"),
+  read: z.boolean(),
+});
+
 const zDateAfterMatcher = z.object({
   type: z.literal("dateAfter"),
   dateAfter: z.date(),
@@ -111,6 +116,7 @@ const zNonRecursiveMatcher = z.union([
   zUrlMatcher,
   zTitleMatcher,
   zFavouritedMatcher,
+  zReadMatcher,
   zDateAfterMatcher,
   zDateBeforeMatcher,
   zAgeMatcher,
@@ -138,6 +144,7 @@ export const zMatcherSchema: z.ZodType<Matcher> = z.lazy(() => {
     zUrlMatcher,
     zTitleMatcher,
     zFavouritedMatcher,
+    zReadMatcher,
     zDateAfterMatcher,
     zDateBeforeMatcher,
     zAgeMatcher,

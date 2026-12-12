@@ -556,6 +556,7 @@ function ListView({
       className={cn(
         "group relative isolate flex max-h-80 gap-4 overflow-hidden rounded-lg p-3",
         className,
+        bookmark.read && "opacity-60 transition-opacity hover:opacity-100",
       )}
       data-bookmark-index={bookmarkIndex}
     >
@@ -659,6 +660,7 @@ function GridView({
         // masonry column's width, which is the card's.
         "[--banner-h:clamp(7rem,50cqw,14rem)]",
         className,
+        bookmark.read && "opacity-60 transition-opacity hover:opacity-100",
         // A banner, a two line title, a row of tags and the footer, and no more
         isFixedHeight && "h-[calc(var(--banner-h)+8.25rem)] max-sm:h-auto",
       )}
@@ -762,6 +764,7 @@ function CompactView({
       className={cn(
         "group relative isolate flex min-h-10 items-center gap-2 pl-3 pr-1 text-sm transition-colors focus-within:bg-accent/50 hover:bg-accent/50 max-sm:min-h-11 [@media(pointer:coarse)]:min-h-11",
         className,
+        bookmark.read && "opacity-60 transition-opacity hover:opacity-100",
       )}
       data-bookmark-index={bookmarkIndex}
     >

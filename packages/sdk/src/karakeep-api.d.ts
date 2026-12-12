@@ -839,6 +839,7 @@ export interface components {
       title?: string | null;
       archived: boolean;
       favourited: boolean;
+      read?: boolean;
       /** @enum {string|null} */
       taggingStatus: "success" | "failure" | "pending" | null;
       /** @enum {string|null} */
@@ -1427,6 +1428,7 @@ export interface operations {
         "application/json": {
           archived?: boolean;
           favourited?: boolean;
+          read?: boolean;
           summary?: string | null;
           note?: string;
           title?: string | null;
@@ -1464,6 +1466,7 @@ export interface operations {
             title?: string | null;
             archived: boolean;
             favourited: boolean;
+            read?: boolean;
             /** @enum {string|null} */
             taggingStatus: "success" | "failure" | "pending" | null;
             /** @enum {string|null} */
@@ -1602,6 +1605,7 @@ export interface operations {
             title?: string | null;
             archived: boolean;
             favourited: boolean;
+            read?: boolean;
             /** @enum {string|null} */
             taggingStatus: "success" | "failure" | "pending" | null;
             /** @enum {string|null} */

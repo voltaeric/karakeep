@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BookmarkTagsEditor } from "@/components/dashboard/bookmarks/BookmarkTagsEditor";
@@ -39,6 +39,7 @@ import {
   X,
 } from "lucide-react";
 
+import { useUpdateBookmark } from "@karakeep/shared-react/hooks/bookmarks";
 import { useTRPC } from "@karakeep/shared-react/trpc";
 import { BookmarkTypes, ZBookmark } from "@karakeep/shared/types/bookmarks";
 import {
@@ -430,6 +431,21 @@ export default function BookmarkPreview({
       },
     ),
   );
+
+  // Local change: opening a bookmark marks it as read, once per bookmark per visit.
+  const { mutate: markRead } = useUpdateBookmark();
+  const autoMarkedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (
+      bookmark &&
+      !bookmark.read &&
+      bookmark.userId === session?.user?.id &&
+      autoMarkedRef.current !== bookmark.id
+    ) {
+      autoMarkedRef.current = bookmark.id;
+      markRead({ bookmarkId: bookmark.id, read: true });
+    }
+  }, [bookmark, session?.user?.id, markRead]);
 
   if (!bookmark) {
     return error ? (

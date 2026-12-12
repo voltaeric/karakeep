@@ -18,6 +18,7 @@ export const MAX_CONCURRENT_BULK_ACTIONS = 50;
 export interface UpdateBookmarkProps {
   favourited?: boolean;
   archived?: boolean;
+  read?: boolean;
 }
 
 export function useBookmarkBulkMutations({

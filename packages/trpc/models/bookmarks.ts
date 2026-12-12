@@ -849,6 +849,7 @@ export class Bookmark extends BareBookmark {
       ...this.bookmark,
       archived: false,
       favourited: false,
+      read: false,
       note: null,
     };
   }

@@ -99,6 +99,14 @@ function MatcherComp({ matcher }: { matcher: Matcher }) {
           </TableCell>
         </TableRow>
       );
+    case "read":
+      return (
+        <TableRow>
+          <TableCell colSpan={2} className="text-center">
+            {matcher.read ? "Is read" : "Is not read"}
+          </TableCell>
+        </TableRow>
+      );
     case "archived":
       return (
         <TableRow>

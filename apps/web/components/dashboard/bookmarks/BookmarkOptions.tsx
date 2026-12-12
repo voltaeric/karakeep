@@ -35,6 +35,8 @@ import { useTranslation } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 import {
   Download,
+  Eye,
+  EyeOff,
   FileDown,
   FileText,
   FileVideo,
@@ -484,6 +486,22 @@ export default function BookmarkOptions({
           updateBookmarkMutator.mutate({
             bookmarkId: linkId,
             favourited: !bookmark.favourited,
+          }),
+      },
+      {
+        id: "read",
+        title: bookmark.read ? "Mark as unread" : "Mark as read",
+        icon: bookmark.read ? (
+          <EyeOff className="size-4" />
+        ) : (
+          <Eye className="size-4" />
+        ),
+        visible: isOwner,
+        disabled: demoMode,
+        onClick: () =>
+          updateBookmarkMutator.mutate({
+            bookmarkId: linkId,
+            read: !bookmark.read,
           }),
       },
       {

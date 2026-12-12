@@ -37,6 +37,22 @@ describe("Search Query Parser", () => {
         favourited: false,
       },
     });
+    expect(parseSearchQuery("is:read")).toEqual({
+      result: "full",
+      text: "",
+      matcher: {
+        type: "read",
+        read: true,
+      },
+    });
+    expect(parseSearchQuery("-is:read")).toEqual({
+      result: "full",
+      text: "",
+      matcher: {
+        type: "read",
+        read: false,
+      },
+    });
     expect(parseSearchQuery("is:tagged")).toEqual({
       result: "full",
       text: "",

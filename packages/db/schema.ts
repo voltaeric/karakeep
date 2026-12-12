@@ -256,6 +256,8 @@ export const bookmarks = sqliteTable(
     favourited: integer("favourited", { mode: "boolean" })
       .notNull()
       .default(false),
+    // Local change: read/unread state.
+    read: integer("read", { mode: "boolean" }).notNull().default(false),
     userId: text("userId")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
@@ -306,6 +308,7 @@ export const bookmarks = sqliteTable(
       b.createdAt,
       b.id,
     ),
+    index("bookmarks_userId_read_idx").on(b.userId, b.read),
   ],
 );
 
