@@ -22,6 +22,7 @@ List them any time with `git log --oneline v0.35.0..bookmark-read-state`.
 | `92796a91` | filters-6 | Sort menu gains "Latest published first" / "Oldest published first" (sort orders `pubDesc` / `pubAsc`): orders by the page's published date, falling back to the saved date for pages without one (and for notes/uploads). Works in getBookmarks (lists, tags, feeds, home) and qualifier-only searches such as the home filters. No DB change. Limitation: text searches answered by Meilisearch only know the saved date, so there these two use the saved-date direction | `packages/shared/types/bookmarks.ts`, `packages/trpc/models/bookmarks.ts` (`publishedAtSql()`), `packages/trpc/routers/bookmarks.ts`, `apps/web/components/dashboard/SortOrderToggle.tsx`, test in `packages/trpc/routers/bookmarks.test.ts`, regenerated open-api spec + sdk types |
 | `84e4f669` | filters-7 | The listing opens on "Latest published first" (`pubDesc`) instead of the saved date; the last sort picked outside search is remembered per browser (localStorage key `karakeep-sort-order`) and restored on load and after leaving search. Where relevance can't be used it falls back to `pubDesc`. Web only, no server or DB change. Depends on `92796a91` | `apps/web/lib/store/useSortOrderStore.ts` (`getStoredSortOrder()`), `apps/web/components/dashboard/SortOrderToggle.tsx`, `apps/web/components/dashboard/bookmarks/HomeFilters.tsx`, `apps/web/components/dashboard/bookmarks/UpdatableBookmarksGrid.tsx` |
 | `0fa97785` | filters-7 | "YouTube" choice in the home filter bar (next to All / RSS feeds / My bookmarks): shows every bookmark whose URL contains `youtube.com` or `youtu.be`, from any feed or saved by hand (query `(url:youtube.com or url:youtu.be)`, answered from the DB). Web only | `apps/web/components/dashboard/bookmarks/HomeFilters.tsx` |
+| `87d0057b` | (Android APK) | Android/iOS app: eye / eye-off read toggle on the card action bar and "Mark as read/unread" in the card menu, red outline on read cards, opening a bookmark marks it read; sort menu gains "Latest / Oldest published" (default `pubDesc`); All / RSS feeds / YouTube / My bookmarks chips under the search bar (same query text as the web filter bar, via `searchBookmarks`). Uses the server API from the commits above, so no server change | `apps/mobile/lib/settings.ts`, `apps/mobile/app/dashboard/(tabs)/(home)/index.tsx`, `apps/mobile/app/dashboard/bookmarks/[slug]/index.tsx`, `apps/mobile/components/bookmarks/{BookmarkCard,BookmarkList,BookmarkListHeader,FilteredBookmarkList (new),SourceChips (new)}.tsx`, `apps/mobile/components/bookmarks/card/{ActionBar.tsx,BookmarkCard.tsx,use-bookmark-actions.ts}` |
 
 ### Things to watch when upgrading
 
@@ -46,7 +47,7 @@ List them any time with `git log --oneline v0.35.0..bookmark-read-state`.
 ## Upgrade recipe
 
 1. `git fetch origin --tags` and create a branch from the new release tag.
-2. `git cherry-pick 6bea8480 f5031198 91ad48f3 b78f817a ab26a5a0 92796a91 84e4f669 0fa97785` (or rebase the newest
+2. `git cherry-pick 6bea8480 f5031198 91ad48f3 b78f817a ab26a5a0 92796a91 84e4f669 0fa97785 87d0057b` (or rebase the newest
    branch onto the tag); fix conflicts; regenerate open-api/sdk.
 3. `pnpm typecheck` and `pnpm test --filter=@karakeep/shared`.
 4. Stop the whole stack (`docker compose stop` in `../selfhost`) — building
@@ -72,6 +73,34 @@ Overlay Dockerfile (`docker/Dockerfile.overlay`), built with
 while the new version's runtime base (node, s6, Debian packages) is the same as
 the previous image's; for a real upstream upgrade start from a stock
 `ghcr.io/karakeep-app/karakeep:<version>` image as BASE.
+
+## Android app (sideloaded APK)
+
+The phone runs a locally built APK of the dev variant, which installs side by
+side with the Play Store app as **"Karakeep (Dev)"** (package
+`app.hoarder.hoardermobile.dev`), so it has its own login (server address
+`http://100.86.17.27:28300`). It needs no server change and no Expo/EAS or
+Sentry account. Built APKs go to `../android-builds/karakeep-dev-<commit>.apk`.
+
+Toolchain (Homebrew, no Android Studio): `openjdk@17`, cask
+`android-commandlinetools` (`sdkmanager`), SDK in `~/Library/Android/sdk` with
+`platforms;android-37.0`, `build-tools;37.0.0`, NDK 27.1.12297006, cmake 3.22.1.
+Check `react-native/gradle/libs.versions.toml` for the versions after an upgrade.
+
+```bash
+export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
+export ANDROID_HOME=$HOME/Library/Android/sdk
+cd apps/mobile
+SENTRY_DISABLE_AUTO_UPLOAD=true APP_VARIANT=development npx expo prebuild --platform android --no-install
+cd android
+SENTRY_DISABLE_AUTO_UPLOAD=true APP_VARIANT=development NODE_ENV=production \
+  ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
+# -> app/build/outputs/apk/release/app-release.apk (JS bundled, debug-key signed)
+```
+
+`android/` is generated and git-ignored. Release builds are signed with the
+debug key, so an update installs over the previous sideloaded APK; it can't
+replace the Play Store app (different package anyway).
 
 ## Changes outside the code (in `../selfhost/`)
 
