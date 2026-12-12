@@ -20,6 +20,7 @@ List them any time with `git log --oneline v0.35.0..bookmark-read-state`.
 | `b78f817a` | filters-4 | Read/unread state: `read` column, `is:read` / `-is:read` search, "Mark as read/unread" in the card menu and bulk actions, read cards dimmed, opening a bookmark marks it read | see the commit; DB migration `0098_add_bookmark_read.sql` |
 | `ab26a5a0` | filters-5 | Read cards get a red outline (instead of being dimmed) in grid, masonry, list and compact views; an eye / eye-off toggle (red when read) on the card's hover toolbar next to archive | `apps/web/components/dashboard/bookmarks/BookmarkLayoutAdaptingCard.tsx` |
 | `92796a91` | filters-6 | Sort menu gains "Latest published first" / "Oldest published first" (sort orders `pubDesc` / `pubAsc`): orders by the page's published date, falling back to the saved date for pages without one (and for notes/uploads). Works in getBookmarks (lists, tags, feeds, home) and qualifier-only searches such as the home filters. No DB change. Limitation: text searches answered by Meilisearch only know the saved date, so there these two use the saved-date direction | `packages/shared/types/bookmarks.ts`, `packages/trpc/models/bookmarks.ts` (`publishedAtSql()`), `packages/trpc/routers/bookmarks.ts`, `apps/web/components/dashboard/SortOrderToggle.tsx`, test in `packages/trpc/routers/bookmarks.test.ts`, regenerated open-api spec + sdk types |
+| `84e4f669` | filters-7 | The listing opens on "Latest published first" (`pubDesc`) instead of the saved date; the last sort picked outside search is remembered per browser (localStorage key `karakeep-sort-order`) and restored on load and after leaving search. Where relevance can't be used it falls back to `pubDesc`. Web only, no server or DB change. Depends on `92796a91` | `apps/web/lib/store/useSortOrderStore.ts` (`getStoredSortOrder()`), `apps/web/components/dashboard/SortOrderToggle.tsx`, `apps/web/components/dashboard/bookmarks/HomeFilters.tsx`, `apps/web/components/dashboard/bookmarks/UpdatableBookmarksGrid.tsx` |
 
 ### Things to watch when upgrading
 
@@ -44,7 +45,7 @@ List them any time with `git log --oneline v0.35.0..bookmark-read-state`.
 ## Upgrade recipe
 
 1. `git fetch origin --tags` and create a branch from the new release tag.
-2. `git cherry-pick 6bea8480 f5031198 91ad48f3 b78f817a ab26a5a0 92796a91` (or rebase the newest
+2. `git cherry-pick 6bea8480 f5031198 91ad48f3 b78f817a ab26a5a0 92796a91 84e4f669` (or rebase the newest
    branch onto the tag); fix conflicts; regenerate open-api/sdk.
 3. `pnpm typecheck` and `pnpm test --filter=@karakeep/shared`.
 4. Stop the whole stack (`docker compose stop` in `../selfhost`) — building
@@ -82,7 +83,7 @@ the previous image's; for a real upstream upgrade start from a stock
   `cleanup/compress-images.js` (re-encode large images to WebP).
 - Data, not code (survives upgrades): topic lists and their rules, feeds.
 - Rollback images kept locally: `karakeep-rollback:0.35.0` (stock),
-  `karakeep-custom:0.35.0-filters-3`, `-filters-4`, `-filters-5`. DB backups in `../selfhost/backups/`.
+  `karakeep-custom:0.35.0-filters-3`, `-filters-4`, `-filters-5`, `-filters-6`. DB backups in `../selfhost/backups/`.
 
 ## Image history
 
@@ -93,3 +94,4 @@ the previous image's; for a real upstream upgrade start from a stock
 | `karakeep-custom:0.35.0-filters-4` | 2026-12-12 | Read/unread state |
 | `karakeep-custom:0.35.0-filters-5` | 2026-12-12 | Red outline on read cards, eye toggle on the card hover toolbar |
 | `karakeep-custom:0.35.0-filters-6` | 2026-12-12 | Sort by latest / oldest published date |
+| `karakeep-custom:0.35.0-filters-7` | 2026-12-12 | Default sort is latest published, remembered per browser |
