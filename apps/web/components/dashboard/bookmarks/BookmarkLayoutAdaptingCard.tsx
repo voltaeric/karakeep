@@ -24,14 +24,18 @@ import {
 import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import {
+  Eye,
+  EyeOff,
   GripVertical,
   Image as ImageIcon,
   NotebookPen,
   Square,
 } from "lucide-react";
+import { toast } from "sonner";
 
 import type { ZBookmark } from "@karakeep/shared/types/bookmarks";
 import { useBookmarkListContext } from "@karakeep/shared-react/hooks/bookmark-list-context";
+import { useUpdateBookmark } from "@karakeep/shared-react/hooks/bookmarks";
 import { useTRPC } from "@karakeep/shared-react/trpc";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import {
@@ -353,9 +357,54 @@ const SHOW_ON_CARD_HOVER =
 const FADE_IN_ON_CARD_HOVER =
   "hidden opacity-0 transition-opacity duration-200 group-focus-within:opacity-100 group-hover:opacity-100 [@media(pointer:fine)]:sm:inline-flex";
 
+// Local change: read bookmarks get a red outline in every layout.
+const READ_OUTLINE_CLASS =
+  "outline outline-2 -outline-offset-2 outline-red-500";
+
+function ReadToggleButton({
+  bookmark,
+  className,
+}: {
+  bookmark: ZBookmark;
+  className?: string;
+}) {
+  const label = bookmark.read ? "Mark as unread" : "Mark as read";
+  const { mutate } = useUpdateBookmark({
+    onError: () => {
+      toast.error("Something went wrong");
+    },
+  });
+  return (
+    <ButtonWithTooltip
+      tooltip={label}
+      delayDuration={300}
+      aria-label={label}
+      tabIndex={-1}
+      variant="ghost"
+      size="none"
+      className={cn(
+        CARD_ICON_BUTTON_CLASS,
+        bookmark.read && "text-red-500",
+        className,
+      )}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        mutate({ bookmarkId: bookmark.id, read: !bookmark.read });
+      }}
+    >
+      {bookmark.read ? (
+        <EyeOff className="size-4" />
+      ) : (
+        <Eye className="size-4" />
+      )}
+    </ButtonWithTooltip>
+  );
+}
+
 /**
- * Dragging, selecting and archiving. Their buttons stay out of the tab order, as
- * they're also in the card's menu or on a shortcut.
+ * Dragging, selecting, archiving and read state. Their buttons stay out of the
+ * tab order, as they're also in the card's menu or on a shortcut.
  */
 function CardHoverActions({
   bookmark,
@@ -416,6 +465,9 @@ function CardHoverActions({
           <ArchivedActionIcon className="size-4" archived={bookmark.archived} />
         </ButtonWithTooltip>
       )}
+      {isOwner && !demoMode && (
+        <ReadToggleButton bookmark={bookmark} className={className} />
+      )}
     </>
   );
 }
@@ -423,7 +475,7 @@ function CardHoverActions({
 /**
  * A compact row's room for the above, between its title and its metadata. It's
  * there whether they're showing or not, so nothing moves or gets covered, and to
- * the eye it's just the space that's after a title anyway. Sized for three
+ * the eye it's just the space that's after a title anyway. Sized for four
  * 32px buttons, and only for pointers that can hover.
  */
 function CompactRowActions({ bookmark }: { bookmark: ZBookmark }) {
@@ -433,7 +485,7 @@ function CompactRowActions({ bookmark }: { bookmark: ZBookmark }) {
   return (
     <div
       className={cn(
-        "relative z-[60] hidden w-24 shrink-0 items-center justify-end opacity-0 transition-opacity duration-200 group-focus-within:opacity-100 group-hover:opacity-100 [@media(pointer:fine)]:sm:flex",
+        "relative z-[60] hidden w-32 shrink-0 items-center justify-end opacity-0 transition-opacity duration-200 group-focus-within:opacity-100 group-hover:opacity-100 [@media(pointer:fine)]:sm:flex",
         isBulkEditEnabled && "invisible",
       )}
     >
@@ -556,7 +608,7 @@ function ListView({
       className={cn(
         "group relative isolate flex max-h-80 gap-4 overflow-hidden rounded-lg p-3",
         className,
-        bookmark.read && "opacity-60 transition-opacity hover:opacity-100",
+        bookmark.read && READ_OUTLINE_CLASS,
       )}
       data-bookmark-index={bookmarkIndex}
     >
@@ -660,7 +712,7 @@ function GridView({
         // masonry column's width, which is the card's.
         "[--banner-h:clamp(7rem,50cqw,14rem)]",
         className,
-        bookmark.read && "opacity-60 transition-opacity hover:opacity-100",
+        bookmark.read && READ_OUTLINE_CLASS,
         // A banner, a two line title, a row of tags and the footer, and no more
         isFixedHeight && "h-[calc(var(--banner-h)+8.25rem)] max-sm:h-auto",
       )}
@@ -764,7 +816,7 @@ function CompactView({
       className={cn(
         "group relative isolate flex min-h-10 items-center gap-2 pl-3 pr-1 text-sm transition-colors focus-within:bg-accent/50 hover:bg-accent/50 max-sm:min-h-11 [@media(pointer:coarse)]:min-h-11",
         className,
-        bookmark.read && "opacity-60 transition-opacity hover:opacity-100",
+        bookmark.read && READ_OUTLINE_CLASS,
       )}
       data-bookmark-index={bookmarkIndex}
     >
