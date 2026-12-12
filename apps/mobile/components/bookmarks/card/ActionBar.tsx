@@ -4,10 +4,11 @@ import { useTranslation } from "@/lib/i18n/hooks";
 import { useColorScheme } from "@/lib/useColorScheme";
 import { MenuView } from "@react-native-menu/menu";
 import * as Haptics from "expo-haptics";
-import { Ellipsis, ShareIcon, Star } from "lucide-react-native";
+import { Ellipsis, Eye, EyeOff, ShareIcon, Star } from "lucide-react-native";
 import { ActivityIndicator, Platform, Pressable, View } from "react-native";
 
 const FAVOURITE_COLOR = "#ebb434";
+const READ_COLOR = "#ef4444";
 const HIT_SLOP = 10;
 
 export default function ActionBar({
@@ -31,6 +32,25 @@ export default function ActionBar({
   return (
     <View className={compact ? "flex-row gap-4" : "flex-row gap-5"}>
       {actions.isBusy && <ActivityIndicator size="small" />}
+      {actions.isOwner && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={
+            actions.isRead ? "Mark as unread" : "Mark as read"
+          }
+          hitSlop={HIT_SLOP}
+          onPress={() => {
+            void Haptics.selectionAsync();
+            actions.toggleRead();
+          }}
+        >
+          {actions.isRead ? (
+            <AppIcon icon={EyeOff} color={READ_COLOR} size={size} />
+          ) : (
+            <AppIcon icon={Eye} color={colors.icon} size={size} />
+          )}
+        </Pressable>
+      )}
       {actions.isOwner && (
         <Pressable
           accessibilityRole="button"

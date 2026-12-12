@@ -6,6 +6,11 @@ import * as Clipboard from "expo-clipboard";
 import { router, Stack } from "expo-router";
 import { AppIcon } from "@/components/ui/AppIcon";
 import BookmarkListHeader from "@/components/bookmarks/BookmarkListHeader";
+import FilteredBookmarkList from "@/components/bookmarks/FilteredBookmarkList";
+import type { HomeSource } from "@/components/bookmarks/SourceChips";
+import SourceChips, {
+  buildSourceQuery,
+} from "@/components/bookmarks/SourceChips";
 import UpdatingBookmarkList from "@/components/bookmarks/UpdatingBookmarkList";
 import { ConnectionBanner } from "@/components/ConnectionBanner";
 import InlineSearch from "@/components/search/InlineSearch";
@@ -193,6 +198,7 @@ export default function Home() {
   const { t } = useTranslation();
   const { colors } = useColorScheme();
   const [searchActive, setSearchActive] = useState(false);
+  const [source, setSource] = useState<HomeSource>("all");
   const { onPressAction, actions } = useNewBookmarkActions(() =>
     router.push("/dashboard/bookmarks/new"),
   );
@@ -211,17 +217,42 @@ export default function Home() {
           trailingElement={<BookmarkListHeader />}
         />
       )}
-      <UpdatingBookmarkList
-        header={<ConnectionBanner />}
-        query={{ archived: false }}
-        scrollToTopOnSave
-        emptyState={{
-          title: t("home.empty_title"),
-          subtitle: t("home.empty_subtitle"),
-          actionLabel: t("home.empty_action"),
-          onAction: () => router.push("/dashboard/bookmarks/new"),
-        }}
-      />
+      {Platform.OS === "android" && (
+        <SourceChips value={source} onChange={setSource} />
+      )}
+      {source === "all" ? (
+        <UpdatingBookmarkList
+          header={
+            <>
+              <ConnectionBanner />
+              {Platform.OS === "ios" && (
+                <SourceChips value={source} onChange={setSource} />
+              )}
+            </>
+          }
+          query={{ archived: false }}
+          scrollToTopOnSave
+          emptyState={{
+            title: t("home.empty_title"),
+            subtitle: t("home.empty_subtitle"),
+            actionLabel: t("home.empty_action"),
+            onAction: () => router.push("/dashboard/bookmarks/new"),
+          }}
+        />
+      ) : (
+        <FilteredBookmarkList
+          key={source}
+          text={buildSourceQuery(source)}
+          header={
+            <>
+              <ConnectionBanner />
+              {Platform.OS === "ios" && (
+                <SourceChips value={source} onChange={setSource} />
+              )}
+            </>
+          }
+        />
+      )}
       {Platform.OS === "ios" ? (
         <Stack.Screen
           options={{

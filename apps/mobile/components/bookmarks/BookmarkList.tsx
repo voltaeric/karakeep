@@ -81,7 +81,11 @@ export default function BookmarkList({
       return;
     }
     newSaveIds.forEach((id) => handledSaveIds.current.add(id));
-    if (scrollToTopOnSave && settings.bookmarkSortOrder === "desc") {
+    if (
+      scrollToTopOnSave &&
+      (settings.bookmarkSortOrder === "desc" ||
+        settings.bookmarkSortOrder === "pubDesc")
+    ) {
       flatListRef.current?.scrollToOffset({
         offset: -headerHeight,
         animated: true,

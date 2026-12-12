@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, View } from "react-native";
 import { SymbolView } from "expo-symbols";
 import Animated, {
@@ -28,6 +28,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ALargeSmall } from "lucide-react-native";
 import { useColorScheme } from "nativewind";
 
+import { useUpdateBookmark } from "@karakeep/shared-react/hooks/bookmarks";
 import { useTRPC } from "@karakeep/shared-react/trpc";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import { getBookmarkRefreshInterval } from "@karakeep/shared/utils/bookmarkUtils";
@@ -101,6 +102,22 @@ export default function BookmarkView() {
     ),
   );
   const displayedBookmark = bookmark ?? offlineArticle?.bookmark;
+
+  // Local change: opening a bookmark marks it as read, once per visit.
+  const { mutate: markRead } = useUpdateBookmark();
+  const autoMarkedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (
+      bookmark &&
+      !bookmark.read &&
+      autoMarkedRef.current !== bookmark.id &&
+      connectionStatus !== "device-offline" &&
+      connectionStatus !== "server-unreachable"
+    ) {
+      autoMarkedRef.current = bookmark.id;
+      markRead({ bookmarkId: bookmark.id, read: true });
+    }
+  }, [bookmark, connectionStatus, markRead]);
   const isOffline =
     connectionStatus === "device-offline" ||
     connectionStatus === "server-unreachable";

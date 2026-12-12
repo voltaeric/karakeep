@@ -70,6 +70,20 @@ function useBookmarkListLayoutMenu(): {
           image: Platform.select({ ios: "arrow.up" }),
           imageColor: Platform.select({ ios: menuIconColor }),
         },
+        {
+          id: "sort_pub_desc",
+          title: "Latest published",
+          state: settings.bookmarkSortOrder === "pubDesc" ? "on" : "off",
+          image: Platform.select({ ios: "calendar" }),
+          imageColor: Platform.select({ ios: menuIconColor }),
+        },
+        {
+          id: "sort_pub_asc",
+          title: "Oldest published",
+          state: settings.bookmarkSortOrder === "pubAsc" ? "on" : "off",
+          image: Platform.select({ ios: "calendar" }),
+          imageColor: Platform.select({ ios: menuIconColor }),
+        },
       ],
     },
   ];
@@ -91,10 +105,22 @@ function useBookmarkListLayoutMenu(): {
       return true;
     }
 
-    if (event === "sort_desc" || event === "sort_asc") {
+    if (
+      event === "sort_desc" ||
+      event === "sort_asc" ||
+      event === "sort_pub_desc" ||
+      event === "sort_pub_asc"
+    ) {
       setSettings({
         ...settings,
-        bookmarkSortOrder: event === "sort_desc" ? "desc" : "asc",
+        bookmarkSortOrder:
+          event === "sort_desc"
+            ? "desc"
+            : event === "sort_asc"
+              ? "asc"
+              : event === "sort_pub_desc"
+                ? "pubDesc"
+                : "pubAsc",
       });
       return true;
     }

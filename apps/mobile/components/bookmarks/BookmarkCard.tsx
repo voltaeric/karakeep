@@ -432,7 +432,7 @@ function CardGestures({
   );
 
   const card = (
-    <BookmarkCardContainer.Root>
+    <BookmarkCardContainer.Root read={actions.isRead}>
       {Platform.OS === "ios" ? (
         <Link
           href={href}

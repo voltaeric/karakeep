@@ -48,7 +48,11 @@ const zSettingsSchema = z.object({
     .optional()
     .default("reader"),
   bookmarkLayout: z.enum(["card", "list"]).optional().default("list"),
-  bookmarkSortOrder: z.enum(["asc", "desc"]).optional().default("desc"),
+  // pubDesc / pubAsc (local change) sort by the page's published date.
+  bookmarkSortOrder: z
+    .enum(["asc", "desc", "pubDesc", "pubAsc"])
+    .optional()
+    .default("pubDesc"),
   showNotes: z.boolean().optional().default(false),
   keepScreenOnWhileReading: z.boolean().optional().default(false),
   customHeaders: z.record(z.string(), z.string()).optional().default({}),
@@ -85,7 +89,7 @@ const useSettings = create<AppSettingsState>((set, get) => ({
       theme: "system",
       defaultBookmarkView: "reader",
       bookmarkLayout: "list",
-      bookmarkSortOrder: "desc",
+      bookmarkSortOrder: "pubDesc",
       showNotes: false,
       keepScreenOnWhileReading: false,
       customHeaders: {},

@@ -25,6 +25,8 @@ export interface BookmarkActionController {
   isOwner: boolean;
   isBusy: boolean;
   isFavourited: boolean;
+  isRead: boolean;
+  toggleRead: () => void;
   menuActions: MenuAction[];
   /** The overflow actions, plus the ones the card row doesn't show. */
   contextMenuActions: MenuAction[];
@@ -74,6 +76,19 @@ export function useBookmarkActions(
   const { mutate: favouriteBookmark, variables } = useUpdateBookmark({
     onError,
   });
+
+  // Local change: read/unread state, shown optimistically like the star.
+  const { mutate: readBookmark, variables: readVariables } = useUpdateBookmark({
+    onError,
+  });
+  const isRead = Boolean(
+    readVariables && readVariables.read !== undefined
+      ? readVariables.read
+      : bookmark.read,
+  );
+  const toggleRead = () => {
+    readBookmark({ bookmarkId: bookmark.id, read: !isRead });
+  };
 
   // Undo only flips the flag back: no second undo toast.
   const { mutate: undoArchive } = useUpdateBookmark({ onError });
@@ -213,6 +228,12 @@ export function useBookmarkActions(
     ...(isOwner
       ? [
           {
+            id: "toggle-read",
+            title: isRead ? "Mark as unread" : "Mark as read",
+            image: Platform.select({ ios: isRead ? "eye.slash" : "eye" }),
+            imageColor: Platform.select({ ios: menuIconColor }),
+          },
+          {
             id: "toggle-favourite",
             title: isFavourited
               ? t("bookmark_actions.remove_from_favourites")
@@ -234,7 +255,9 @@ export function useBookmarkActions(
   ];
 
   const handleAction = (actionId: string) => {
-    if (actionId === "toggle-favourite") {
+    if (actionId === "toggle-read") {
+      toggleRead();
+    } else if (actionId === "toggle-favourite") {
       toggleFavourite();
     } else if (actionId === "share") {
       share();
@@ -265,6 +288,8 @@ export function useBookmarkActions(
     isOwner,
     isBusy: isArchivePending || isDeletionPending,
     isFavourited,
+    isRead,
+    toggleRead,
     menuActions,
     contextMenuActions,
     handleAction,

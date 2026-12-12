@@ -138,11 +138,23 @@ function Title() {
   );
 }
 
-function Root({ children }: { children: React.ReactNode }) {
+// Local change: read bookmarks get a red outline. The border is always there
+// (transparent when unread) so the layout doesn't shift.
+function Root({
+  children,
+  read = false,
+}: {
+  children: React.ReactNode;
+  read?: boolean;
+}) {
   return (
     <View
       className="overflow-hidden rounded-xl bg-card"
-      style={{ borderCurve: "continuous" }}
+      style={{
+        borderCurve: "continuous",
+        borderWidth: 2,
+        borderColor: read ? "#ef4444" : "transparent",
+      }}
     >
       {children}
     </View>
